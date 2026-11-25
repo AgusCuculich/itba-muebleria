@@ -1,6 +1,6 @@
 # API Contract
 
-Registro vivo del contrato de la API. Cada vez que se agregue o modifique un endpoint en `/backend`, actualizar este archivo en el mismo cambio.
+Registro vivo del contrato de la API de **Mueblería Hermanos Jota**. Cada vez que se agregue o modifique un endpoint en `/backend`, se debe actualizar este archivo en el mismo cambio.
 
 ---
 
@@ -8,70 +8,87 @@ Registro vivo del contrato de la API. Cada vez que se agregue o modifique un end
 
 ### 1. Producto
 
-Esquema basado en el modelo `Producto` (colección de MongoDB / seed en [`backend/data/products.js`](../backend/data/products.js)):
+Esquema Mongoose ([`backend/models/productModel.js`](../backend/models/productModel.js)):
 
-| Campo | Tipo | Descripción | Ejemplo |
-| :--- | :--- | :--- | :--- |
-| `id` | `string` | Identificador único en formato slug | `"aparador-uspallata"` |
-| `nombre` | `string` | Nombre comercial del producto | `"Aparador Uspallata"` |
-| `descripcion` | `string` | Descripción detallada del producto | `"Aparador de seis puertas..."` |
-| `imagen` | `string` | Nombre del archivo o ruta de la imagen | `"aparador-uspallata.png"` |
-| `precio` | `number` | Precio en moneda local | `380000` |
-| `sustentable` | `boolean` | Indicador de producto sostenible | `true` |
-| `especificaciones` | `object` | Atributos y detalles técnicos (dinámicos según el producto: medidas, materiales, acabado, peso, capacidad, etc.) | Ver ejemplo detallado abajo |
+| Campo | Tipo | Requerido | Descripción | Ejemplo |
+| :--- | :--- | :--- | :--- | :--- |
+| `_id` | `ObjectId` | Auto | Identificador único de MongoDB | `"65ab8f9e1234567890abcdef"` |
+| `nombre` | `string` | Sí | Nombre comercial del producto | `"Aparador Uspallata"` |
+| `descripcion` | `string` | No | Descripción detallada | `"Aparador de seis puertas fabricado en nogal sostenible..."` |
+| `precio` | `number` | Sí (min: 0) | Precio en moneda local | `380000` |
+| `stock` | `number` | No (min: 0) | Unidades disponibles en inventario | `4` |
+| `imagen` | `string` | No | Nombre del archivo de imagen | `"aparador-uspallata.png"` |
+| `slug` | `string` | Sí (único) | Slug autogenerado a partir del nombre | `"aparador-uspallata"` |
 
-#### Ejemplo de Objeto Producto
-```json
-{
-  "id": "aparador-uspallata",
-  "nombre": "Aparador Uspallata",
-  "descripcion": "Aparador de seis puertas fabricado en nogal sostenible con tiradores metálicos en acabado latón. Su silueta minimalista realza el veteado natural de la madera, creando una pieza que combina funcionalidad y elegancia atemporal para espacios contemporáneos.",
-  "imagen": "aparador-uspallata.png",
-  "precio": 380000,
-  "sustentable": true,
-  "especificaciones": {
-    "medidas": "180 x 45 x 75cm",
-    "materiales": "Nogal macizo FSC®, herrajes de latón",
-    "acabado": "Aceite natural ecológico",
-    "peso": "68kg",
-    "capacidad": "6 compartimentos interiores"
-  }
-}
-```
+---
 
 ### 2. Usuario
 
-Esquema Mongoose (`models/Usuario.js`):
+Esquema Mongoose ([`backend/models/Usuario.js`](../backend/models/Usuario.js) / `backend/models/userModel.js`):
 
-| Campo | Tipo | Descripción | Ejemplo |
-| :--- | :--- | :--- | :--- |
-| `_id` | `ObjectId` | Identificador único generado por MongoDB | `"65ab8f9e1234567890abcdef"` |
-| `nombre` | `string` | Nombre completo del cliente | `"Juan Pérez"` |
-| `email` | `string` | Correo electrónico único del usuario | `"juan@example.com"` |
-| `password` | `string` | Contraseña hasheada con `bcrypt` (nunca se devuelve en respuestas) | `"$2b$10$..."` |
+| Campo | Tipo | Requerido | Descripción | Ejemplo |
+| :--- | :--- | :--- | :--- | :--- |
+| `_id` | `ObjectId` | Auto | Identificador único generado por MongoDB | `"65ab8f9e1234567890abcdef"` |
+| `nombre` | `string` | Sí | Nombre completo del usuario (`trim: true`) | `"Juan Pérez"` |
+| `email` | `string` | Sí (único) | Correo electrónico (`unique: true`, `lowercase: true`, `trim: true`) | `"juan@example.com"` |
+| `password` | `string` | Sí | Contraseña hasheada con `bcrypt` (nunca se expone en respuestas) | `"$2b$10$..."` |
+| `createdAt` | `Date` | Auto | Fecha y hora de creación (`timestamps: true`) | `"2026-11-23T22:30:00.000Z"` |
+| `updatedAt` | `Date` | Auto | Fecha y hora de última actualización | `"2026-11-23T22:30:00.000Z"` |
+
+---
 
 ### 3. Pedido
 
-Esquema Mongoose (`models/Pedido.js`):
+Esquema Mongoose ([`backend/models/Pedido.js`](../backend/models/Pedido.js) / `backend/models/orderModel.js`):
 
-| Campo | Tipo | Descripción | Ejemplo |
-| :--- | :--- | :--- | :--- |
-| `_id` | `ObjectId` | Identificador único del pedido | `"65ab8f9e0987654321fedcba"` |
-| `usuario` | `ObjectId` | Referencia al `_id` del `Usuario` propietario del pedido | `"65ab8f9e1234567890abcdef"` |
-| `items` | `array` | Lista de productos comprados (`productoId`, `cantidad`, `precio`) | Ver ejemplo en endpoint |
-| `total` | `number` | Monto total del pedido | `380000` |
-| `createdAt` | `Date` | Fecha y hora de creación (automática con `timestamps: true`) | `"2026-11-18T23:00:00.000Z"` |
+| Campo | Tipo | Requerido | Descripción | Ejemplo |
+| :--- | :--- | :--- | :--- | :--- |
+| `_id` | `ObjectId` | Auto | Identificador único del pedido | `"65ab8f9e0987654321fedcba"` |
+| `usuario` | `ObjectId` | Sí | Referencia al `_id` del modelo `Usuario` autenticado | `"65ab8f9e1234567890abcdef"` |
+| `items` | `array` | Sí (no vacío) | Lista de productos: `{ productoId, nombre, cantidad, precio }` | Ver detalle en endpoints |
+| `total` | `number` | Sí (min: 0) | Monto total del pedido | `760000` |
+| `estado` | `string` | No (default: `'pendiente'`) | Estado del pedido (`pendiente`, `pagado`, etc.) | `"pendiente"` |
+| `createdAt` | `Date` | Auto | Fecha y hora de creación (`timestamps: true`) | `"2026-11-23T22:35:00.000Z"` |
+| `updatedAt` | `Date` | Auto | Fecha y hora de última actualización | `"2026-11-23T22:35:00.000Z"` |
+
+---
+
+## Middleware de Autorización (`/backend/middleware/auth.js`)
+
+Aplica a todas las rutas protegidas. Requiere el header HTTP:
+```http
+Authorization: Bearer <token_jwt>
+```
+
+- **Si falta el header o el formato no es `Bearer <token>`:**
+  - Código: `401 Unauthorized`
+  - Body:
+    ```json
+    {
+      "success": false,
+      "message": "Token no proporcionado o formato inválido"
+    }
+    ```
+- **Si el token es inválido o expiró:**
+  - Código: `401 Unauthorized`
+  - Body:
+    ```json
+    {
+      "success": false,
+      "message": "Token inválido o expirado"
+    }
+    ```
 
 ---
 
 ## Endpoints
 
-### Productos
+### 1. Catálogo de Productos (`/api/productos`)
 
-#### 1. Obtener todos los productos
+#### A. Obtener todos los productos
 - **Método / Verbo HTTP:** `GET`
 - **Ruta:** `/api/productos`
-- **Descripción:** Devuelve la lista completa de todos los productos disponibles.
+- **Autenticación:** Pública (No requiere token).
 - **Body esperado:** Ninguno (`N/A`).
 - **Respuesta de éxito (200 OK):**
   ```json
@@ -79,64 +96,35 @@ Esquema Mongoose (`models/Pedido.js`):
     "success": true,
     "data": [
       {
-        "id": "aparador-uspallata",
+        "_id": "6740...01",
         "nombre": "Aparador Uspallata",
-        "descripcion": "Aparador de seis puertas fabricado en nogal sostenible con tiradores metálicos en acabado latón. Su silueta minimalista realza el veteado natural de la madera, creando una pieza que combina funcionalidad y elegancia atemporal para espacios contemporáneos.",
-        "imagen": "aparador-uspallata.png",
+        "descripcion": "Aparador de seis puertas fabricado en nogal sostenible...",
         "precio": 380000,
-        "sustentable": true,
-        "especificaciones": {
-          "medidas": "180 x 45 x 75cm",
-          "materiales": "Nogal macizo FSC®, herrajes de latón",
-          "acabado": "Aceite natural ecológico",
-          "peso": "68kg",
-          "capacidad": "6 compartimentos interiores"
-        }
-      },
-      {
-        "id": "biblioteca-recoleta",
-        "nombre": "Biblioteca Recoleta",
-        "descripcion": "Sistema modular de estantes abierto que combina estructura de acero Sage Green y repisas en roble claro. Perfecta para colecciones y objetos de diseño, su diseño versátil se adapta a cualquier espacio contemporáneo con elegancia funcional.",
-        "imagen": "biblioteca-recoleta.png",
-        "precio": 310000,
-        "sustentable": true,
-        "especificaciones": {
-          "medidas": "100 x 35 x 200cm",
-          "materiales": "Estructura de acero, estantes de roble",
-          "acabado": "Laca mate ecológica",
-          "capacidad": "45kg por estante",
-          "modulares": "5 estantes ajustables"
-        }
+        "stock": 4,
+        "imagen": "aparador-uspallata.png",
+        "slug": "aparador-uspallata"
       }
     ]
   }
   ```
 
-#### 2. Obtener un producto por ID
+#### B. Obtener un producto por slug o ID
 - **Método / Verbo HTTP:** `GET`
-- **Ruta:** `/api/productos/:id`
-- **Descripción:** Busca y devuelve el detalle de un producto específico mediante su identificador (`id`). Si no existe, devuelve estado `404 Not Found`.
-- **Parámetros de ruta:**
-  - `id` (`string`): Identificador del producto (ejemplo: `aparador-uspallata`).
-- **Body esperado:** Ninguno (`N/A`).
+- **Ruta:** `/api/productos/:slug`
+- **Autenticación:** Pública.
+- **Parámetros de ruta:** `slug` (slug del producto o su `_id` de MongoDB).
 - **Respuesta de éxito (200 OK):**
   ```json
   {
     "success": true,
     "data": {
-      "id": "aparador-uspallata",
+      "_id": "6740...01",
       "nombre": "Aparador Uspallata",
-      "descripcion": "Aparador de seis puertas fabricado en nogal sostenible con tiradores metálicos en acabado latón. Su silueta minimalista realza el veteado natural de la madera, creando una pieza que combina funcionalidad y elegancia atemporal para espacios contemporáneos.",
-      "imagen": "aparador-uspallata.png",
+      "descripcion": "Aparador de seis puertas...",
       "precio": 380000,
-      "sustentable": true,
-      "especificaciones": {
-        "medidas": "180 x 45 x 75cm",
-        "materiales": "Nogal macizo FSC®, herrajes de latón",
-        "acabado": "Aceite natural ecológico",
-        "peso": "68kg",
-        "capacidad": "6 compartimentos interiores"
-      }
+      "stock": 4,
+      "imagen": "aparador-uspallata.png",
+      "slug": "aparador-uspallata"
     }
   }
   ```
@@ -150,44 +138,61 @@ Esquema Mongoose (`models/Pedido.js`):
 
 ---
 
-### Autenticación
+### 2. Autenticación (`/api/auth`)
 
-#### 3. Registro de Usuario
+#### A. Registro de Usuario
 - **Método / Verbo HTTP:** `POST`
 - **Ruta:** `/api/auth/registro`
-- **Descripción:** Crea una nueva cuenta de usuario validando que el email no exista previamente y hasheando la contraseña con `bcrypt` antes de persistirla.
+- **Autenticación:** Pública.
 - **Body esperado:**
   ```json
   {
     "nombre": "Juan Pérez",
     "email": "juan@example.com",
-    "password": "miPasswordSeguro123"
+    "password": "PasswordSeguro123"
   }
   ```
+- **Validaciones:**
+  - `nombre`: string no vacío requerido.
+  - `email`: string requerido con formato de email válido.
+  - `password`: string requerido con longitud mínima de 6 caracteres.
 - **Respuesta de éxito (201 Created):**
   ```json
   {
     "success": true,
-    "message": "Usuario registrado exitosamente"
+    "message": "Usuario registrado exitosamente",
+    "data": {
+      "id": "65ab8f9e1234567890abcdef",
+      "nombre": "Juan Pérez",
+      "email": "juan@example.com"
+    }
   }
   ```
-- **Respuesta de error (400 Bad Request):**
-  ```json
-  {
-    "success": false,
-    "message": "El email ya está registrado o faltan campos obligatorios"
-  }
-  ```
+- **Respuestas de error:**
+  - `400 Bad Request` (campos faltantes o contraseña menor a 6 caracteres):
+    ```json
+    {
+      "success": false,
+      "message": "La contraseña es obligatoria y debe tener al menos 6 caracteres"
+    }
+    ```
+  - `409 Conflict` (el email ya está registrado):
+    ```json
+    {
+      "success": false,
+      "message": "El email ya se encuentra registrado"
+    }
+    ```
 
-#### 4. Login de Usuario
+#### B. Inicio de Sesión (Login)
 - **Método / Verbo HTTP:** `POST`
 - **Ruta:** `/api/auth/login`
-- **Descripción:** Valida las credenciales del usuario contra la base de datos y devuelve un JSON Web Token (JWT) firmado junto con los datos públicos del usuario.
+- **Autenticación:** Pública.
 - **Body esperado:**
   ```json
   {
     "email": "juan@example.com",
-    "password": "miPasswordSeguro123"
+    "password": "PasswordSeguro123"
   }
   ```
 - **Respuesta de éxito (200 OK):**
@@ -202,19 +207,26 @@ Esquema Mongoose (`models/Pedido.js`):
     }
   }
   ```
-- **Respuesta de error (401 Unauthorized):**
-  ```json
-  {
-    "success": false,
-    "message": "Credenciales inválidas"
-  }
-  ```
+- **Respuestas de error:**
+  - `400 Bad Request` (campos faltantes):
+    ```json
+    {
+      "success": false,
+      "message": "Email y contraseña requeridos"
+    }
+    ```
+  - `401 Unauthorized` (usuario inexistente o contraseña incorrecta):
+    ```json
+    {
+      "success": false,
+      "message": "Credenciales inválidas"
+    }
+    ```
 
-#### 5. Obtener Perfil del Usuario (Ruta Protegida)
+#### C. Obtener Perfil del Usuario Autenticado
 - **Método / Verbo HTTP:** `GET`
 - **Ruta:** `/api/auth/perfil`
-- **Descripción:** Devuelve los datos del usuario autenticado a partir del JWT recibido. Sirve para validar sesión activa y poblar la vista `/perfil`.
-- **Headers requeridos:** `Authorization: Bearer <token_jwt>`
+- **Autenticación:** **Protegida** (`Authorization: Bearer <token>`).
 - **Body esperado:** Ninguno (`N/A`).
 - **Respuesta de éxito (200 OK):**
   ```json
@@ -223,64 +235,86 @@ Esquema Mongoose (`models/Pedido.js`):
     "data": {
       "id": "65ab8f9e1234567890abcdef",
       "nombre": "Juan Pérez",
-      "email": "juan@example.com"
+      "email": "juan@example.com",
+      "createdAt": "2026-11-23T22:30:00.000Z"
     }
   }
   ```
-- **Respuesta de error (401 Unauthorized):**
-  ```json
-  {
-    "success": false,
-    "message": "Token no proporcionado o inválido"
-  }
-  ```
+- **Respuestas de error:**
+  - `401 Unauthorized` (token no provisto, inválido o expirado).
+  - `404 Not Found`:
+    ```json
+    {
+      "success": false,
+      "message": "Usuario no encontrado"
+    }
+    ```
 
 ---
 
-### Pedidos
+### 3. Pedidos (`/api/pedidos`)
 
-#### 6. Crear Pedido (Ruta Protegida)
+#### A. Crear Pedido
 - **Método / Verbo HTTP:** `POST`
 - **Ruta:** `/api/pedidos`
-- **Descripción:** Registra un nuevo pedido asociándolo automáticamente al usuario autenticado mediante el JWT.
-- **Headers requeridos:** `Authorization: Bearer <token_jwt>`
+- **Autenticación:** **Protegida** (`Authorization: Bearer <token>`).
 - **Body esperado:**
   ```json
   {
     "items": [
       {
         "productoId": "aparador-uspallata",
-        "cantidad": 1,
+        "nombre": "Aparador Uspallata",
+        "cantidad": 2,
         "precio": 380000
       }
     ],
-    "total": 380000
+    "total": 760000
   }
   ```
+- **Notas de negocio:**
+  - El usuario se toma **exclusivamente** de `req.usuario.id` extraído del JWT verificado. Nunca se confía en un `usuarioId` provisto en el body.
+  - Si `nombre` no es enviado en un item, se resuelve automáticamente desde el catálogo.
+  - `items` debe ser un array con al menos 1 elemento.
+  - `total` debe ser un número mayor o igual a 0.
 - **Respuesta de éxito (201 Created):**
   ```json
   {
     "success": true,
     "message": "Pedido registrado exitosamente",
     "data": {
-      "pedidoId": "65ab8f9e0987654321fedcba",
-      "total": 380000
+      "_id": "65ab8f9e0987654321fedcba",
+      "usuario": "65ab8f9e1234567890abcdef",
+      "items": [
+        {
+          "productoId": "aparador-uspallata",
+          "nombre": "Aparador Uspallata",
+          "cantidad": 2,
+          "precio": 380000
+        }
+      ],
+      "total": 760000,
+      "estado": "pendiente",
+      "createdAt": "2026-11-23T22:35:00.000Z",
+      "updatedAt": "2026-11-23T22:35:00.000Z"
     }
   }
   ```
-- **Respuesta de error (400 Bad Request / 401 Unauthorized):**
-  ```json
-  {
-    "success": false,
-    "message": "El carrito está vacío o el token es inválido"
-  }
-  ```
+- **Respuestas de error:**
+  - `400 Bad Request` (carrito vacío, items inválidos o total no válido):
+    ```json
+    {
+      "success": false,
+      "message": "El pedido debe contener al menos un producto"
+    }
+    ```
+  - `401 Unauthorized` (token no provisto, inválido o expirado).
 
-#### 7. Obtener Mis Pedidos (Ruta Protegida)
+#### B. Obtener Mis Pedidos
 - **Método / Verbo HTTP:** `GET`
 - **Ruta:** `/api/pedidos/mis-pedidos`
-- **Descripción:** Devuelve el historial de pedidos asociados al usuario autenticado para la vista `/mis-pedidos`.
-- **Headers requeridos:** `Authorization: Bearer <token_jwt>`
+- **Autenticación:** **Protegida** (`Authorization: Bearer <token>`).
+- **Descripción:** Devuelve todos los pedidos realizados por el usuario autenticado, ordenados cronológicamente del más reciente al más antiguo (`createdAt: -1`).
 - **Body esperado:** Ninguno (`N/A`).
 - **Respuesta de éxito (200 OK):**
   ```json
@@ -289,23 +323,22 @@ Esquema Mongoose (`models/Pedido.js`):
     "data": [
       {
         "_id": "65ab8f9e0987654321fedcba",
+        "usuario": "65ab8f9e1234567890abcdef",
         "items": [
           {
             "productoId": "aparador-uspallata",
-            "cantidad": 1,
+            "nombre": "Aparador Uspallata",
+            "cantidad": 2,
             "precio": 380000
           }
         ],
-        "total": 380000,
-        "createdAt": "2026-11-18T23:00:00.000Z"
+        "total": 760000,
+        "estado": "pendiente",
+        "createdAt": "2026-11-23T22:35:00.000Z",
+        "updatedAt": "2026-11-23T22:35:00.000Z"
       }
     ]
   }
   ```
-- **Respuesta de error (401 Unauthorized):**
-  ```json
-  {
-    "success": false,
-    "message": "Token no proporcionado o inválido"
-  }
-  ```
+- **Respuestas de error:**
+  - `401 Unauthorized` (token no provisto, inválido o expirado).

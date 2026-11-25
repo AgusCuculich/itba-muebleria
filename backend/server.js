@@ -1,14 +1,25 @@
+import 'dotenv/config';
+import dotenv from 'dotenv';
 import express from 'express';
 import path from 'path';
 import cors from 'cors';
 import logger from './middleware/logger.js';
 import productRoutes from './routes/productRoutes.js';
+import authRoutes from './routes/authRoutes.js';
+import orderRoutes from './routes/orderRoutes.js';
 import { connectToMongoDB, disconnectFromMongoDB } from './config/db.js';
+
+// Asegurar carga de variables de entorno si se ejecuta desde la raíz o dentro de /backend
+dotenv.config({ path: path.join(import.meta.dirname, '.env') });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+// Configuración de CORS (origen de producción o abierto para desarrollo local/Vercel)
+const corsOptions = process.env.FRONTEND_URL
+  ? { origin: process.env.FRONTEND_URL }
+  : {};
+app.use(cors(corsOptions));
 
 // 1. Archivos estáticos (imágenes de los productos)
 app.use(express.static(path.join(import.meta.dirname, 'public')));
@@ -19,8 +30,10 @@ app.use(express.json());
 // 3. Middleware de logging global
 app.use(logger);
 
-// 4. Rutas de productos
+// 4. Rutas
 app.use('/api/productos', productRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/pedidos', orderRoutes);
 
 // 5. Manejador de estado 404 para rutas no definidas
 app.use((req, res, next) => {
@@ -30,13 +43,43 @@ app.use((req, res, next) => {
   });
 });
 
-// 6. Manejador de errores centralizado (500 Internal Server Error)
-// Asegurando no exponer el stack trace al cliente
+// 6. Manejador de errores centralizado (sin exponer stack traces)
 app.use((err, req, res, next) => {
-  console.error(err); // Log interno
-  res.status(500).json({
+  console.error('[Error Handler]', err);
+
+  // Error de validación de Mongoose
+  if (err.name === 'ValidationError') {
+    const mensajes = Object.values(err.errors || {}).map(e => e.message);
+    return res.status(400).json({
+      success: false,
+      message: mensajes.length > 0 ? mensajes.join(', ') : err.message
+    });
+  }
+
+  // Error de formato / CastError de Mongoose (ej. ObjectId inválido)
+  if (err.name === 'CastError') {
+    return res.status(400).json({
+      success: false,
+      message: `Identificador con formato inválido: ${err.value}`
+    });
+  }
+
+  // Error de clave duplicada en MongoDB (código 11000)
+  if (err.code === 11000) {
+    const campo = Object.keys(err.keyValue || {})[0] || 'campo';
+    return res.status(409).json({
+      success: false,
+      message: `El valor para el campo '${campo}' ya se encuentra registrado`
+    });
+  }
+
+  // Error con status explícito o fallback 500
+  const statusCode = err.status || err.statusCode || 500;
+  const message = statusCode === 500 ? 'Error interno del servidor' : err.message;
+
+  res.status(statusCode).json({
     success: false,
-    message: "Error interno del servidor"
+    message
   });
 });
 

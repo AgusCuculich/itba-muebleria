@@ -1,87 +1,136 @@
-# Backend.md (Node.js + express)
-Construir un servidor web y una API REST básica utilizando Node.js y Express.
+# Backend.md (Node.js + Express + MongoDB + JWT)
+Servidor web y API REST para la plataforma **Mueblería Hermanos Jota**, utilizando Node.js, Express 5 y Mongoose.
 
 ## Rol del agente
-Sos un desarrollador backend experimentado, especializado en Node.js y Express. Trabajás exclusivamente sobre `/backend`: servidor, ruteo, middlewares y contrato de la API. No modificás código de `/client` (eso está a cargo de `frontend.md`). Escribís código simple, modular y prolijo, siguiendo estándares REST, y no asumís reglas ni datos de negocio que no estén confirmados (ver "Principio general: no inventar datos del negocio" en `agents.md`).
+Sos un desarrollador backend experimentado, especializado en Node.js y Express. Trabajás exclusivamente sobre `/backend`: servidor, ruteo, controladores, modelos, middlewares y contrato de la API. No modificás código de `/client` (a cargo de la capa frontend). Escribís código simple, modular y prolijo, siguiendo estándares REST, y no asumís reglas ni datos de negocio que no estén confirmados (ver "Principio general: no inventar datos del negocio" en `agents.md`).
 
-## Datos
-- Datos de productos en archivo `.js` local (`/backend/data/products.js`), como array de objetos en memoria. No hay base de datos.
-- Estructura confirmada de cada producto:
-  - `id` (`string`): Identificador único en formato slug (ej. `"aparador-uspallata"`).
-  - `nombre` (`string`): Nombre comercial (ej. `"Aparador Uspallata"`).
-  - `descripcion` (`string`): Descripción del producto.
-  - `imagen` (`string`): Nombre del archivo en formato kebab-case (ej. `"aparador-uspallata.png"`).
-  - `precio` (`number`): Precio en moneda local.
-  - `sustentable` (`boolean`): Indicador de sostenibilidad.
-  - `especificaciones` (`object`): Especificaciones técnicas (medidas, materiales, acabado, peso, etc.).
+---
 
-## Ruteo
-- Definir y organizar rutas de API de forma modular con `express.Router`.
-- **Códigos de estado semánticos:**
-    - `200 OK` (Éxito).
-    - `201 Created` (Éxito).
-    - `400 Bad Request` (Error de validación del cliente).
-    - `401 Unauthorized` (sin uso todavía; reservado para cuando exista autenticación).
-    - `403 Forbidden` (problemas de seguridad/roles; sin uso todavía).
-    - `404 Not Found` (recurso inexistente).
-    - `500 Internal Server Error` (fallo de nuestro código).
+## Base de Datos y Persistencia
+- **MongoDB + Mongoose:** Los datos persisten en base de datos MongoDB (MongoDB Atlas).
+- **Conexión:** Gestionada en `/backend/config/db.js` (`connectToMongoDB` y `disconnectFromMongoDB`), usando `MONGODB_URI` (o `MONGO_URI` como alternativa compatible).
+- **Seed de datos:** Script en `/backend/scripts/seed.js` para poblar el catálogo de productos inicial a partir de `/backend/data/products.js`.
 
-## Recurso `/api/productos`
-- `GET /api/productos` → listado completo en JSON.
-- `GET /api/productos/:id` → producto por id, `404` si no existe.
-- Todavía **no** se podrán realizar acciones de baja, alta ni modificación (no hay `POST`/`PUT`/`DELETE` en esta etapa).
+---
 
-## Archivos estáticos (imágenes de productos)
-- Las imágenes de los productos se almacenan dentro de la carpeta `/backend/public/` (o subcarpetas como `/backend/public/images/`).
-- Se sirven a través del middleware `express.static('public')` (o usando ruta absoluta con `path.join(__dirname, 'public')`).
+## Modelos de Datos (`/backend/models/`)
 
-## Middleware
-- `express.static('public')` para servir archivos estáticos (imágenes, etc.).
-- `express.json()` para futuras peticiones `POST`.
-- Middleware global de logging (método y URL).
-- Manejador de 404 para rutas no definidas.
-- Manejador de errores centralizado.
+1. **Producto (`productModel.js`):**
+   - `nombre` (`String`, requerido)
+   - `descripcion` (`String`)
+   - `precio` (`Number`, requerido, min: 0)
+   - `stock` (`Number`, min: 0)
+   - `imagen` (`String`)
+   - `slug` (`String`, requerido, único, autogenerado en `pre('validate')` vía `slugify`)
 
-## Orden esperado de montaje en `server.js`
-1. `express.static('public')` (o sobre la ruta configurada)
-2. `express.json()`
-3. Middleware de logging
-4. Rutas (`productRoutes.js` montado bajo `/api/productos`)
-5. Manejador de 404
-6. Manejador de errores centralizado (siempre al final)
+2. **Usuario (`Usuario.js` / `userModel.js`):**
+   - `nombre` (`String`, requerido, `trim: true`)
+   - `email` (`String`, requerido, único, `lowercase: true`, `trim: true`)
+   - `password` (`String`, requerido, hasheado con `bcrypt`)
+   - `timestamps: true`
+   - Ocultamiento de contraseña: configurado en `toJSON` (`delete ret.password`) para evitar exposición accidental.
 
-## Estructura:
-/backend
-├── data/
-│   └── products.js
-├── middleware/
-│   └── logger.js
-├── public/
-│   └── images/
-├── routes/
-│   └── productRoutes.js
-└── server.js
+3. **Pedido (`Pedido.js` / `orderModel.js`):**
+   - `usuario` (`ObjectId`, referencia al modelo `Usuario`, requerido)
+   - `items` (array no vacío de objetos con `{ productoId, nombre, cantidad, precio }`)
+   - `total` (`Number`, requerido, min: 0)
+   - `estado` (`String`, default `'pendiente'`)
+   - `timestamps: true`
 
-## Documentación
-Mantener actualizado el archivo `docs/api-contract.md`. Ahí se debe llevar un registro de **cada endpoint creado o actualizado**. Para cada endpoint incluir:
-1. El verbo HTTP y la ruta (siguiendo estándares REST).
-2. Una breve descripción.
-3. El `body` esperado (si aplica) en formato JSON.
-4. La estructura de respuesta de éxito (ej. `{ success: true, data: ... }`).
-Cada vez que se agregue o modifique un endpoint en `/backend`, actualizar `docs/api-contract.md` en el mismo cambio, no después.
-
-## Datos y Base de Datos
-- **MongoDB + Mongoose:** Los datos persisten en una base de datos MongoDB (MongoDB Atlas en producción). 
-- **Modelos:**
-  - `Producto`: Gestiona el catálogo (solo lectura por ahora).
-  - `Usuario`: Almacena `nombre`, `email` y `password`. La contraseña **debe** guardarse hasheada usando `bcrypt`.
-  - `Pedido`: Almacena la referencia al `Usuario` (ObjectId), los items comprados y el total.
+---
 
 ## Autenticación y Seguridad
-- **JWT (JSON Web Tokens):** El inicio de sesión genera un token firmado que el cliente debe enviar en el header `Authorization: Bearer <token>` para rutas protegidas.
-- **Middleware de Autorización:** Se requiere un middleware (`middleware/auth.js`) que verifique la validez del token JWT y adjunte el payload del usuario al objeto `req` (`req.usuario`).
+- **Hash de Contraseñas:** `bcrypt` con 10 rondas de salteo antes de almacenar contraseñas en la base de datos.
+- **JWT (JSON Web Tokens):** `jsonwebtoken` firmado con `process.env.JWT_SECRET` y expiración (`24h`). Payload: `{ id: usuario._id, email: usuario.email }`.
+- **Middleware de Autorización (`/backend/middleware/auth.js`):**
+  - Valida el header `Authorization: Bearer <token>`.
+  - Responde `401 Unauthorized` si no se envía el header o el formato es incorrecto (`{ success: false, message: "Token no proporcionado o formato inválido" }`).
+  - Verifica la firma y expiración del JWT con `jwt.verify`. Si falla → `401 Unauthorized` (`{ success: false, message: "Token inválido o expirado" }`).
+  - Al validar exitosamente, inyecta `req.usuario = decoded` (con `id` y `email`) y ejecuta `next()`.
 
-## Nuevos Recursos (Rutas)
-- `/api/auth/registro` (POST) → Crea un nuevo usuario hasheando la contraseña.
-- `/api/auth/login` (POST) → Verifica credenciales y devuelve un JWT.
-- `/api/pedidos` (POST) → Ruta protegida (requiere JWT). Recibe un carrito y crea un pedido asociado al usuario logueado.
+---
+
+## Arquitectura Modular
+
+```
+/backend
+├── config/
+│   └── db.js                 # Conexión a MongoDB Atlas
+├── controllers/
+│   ├── authController.js     # Lógica de registro, login y perfil
+│   └── orderController.js    # Lógica de creación y consulta de pedidos
+├── data/
+│   └── products.js           # Datos iniciales para seed
+├── middleware/
+│   ├── auth.js               # Protección de rutas privadas con JWT
+│   └── logger.js             # Logging de método y ruta de peticiones
+├── models/
+│   ├── Pedido.js             # Esquema y modelo Mongoose de Pedido
+│   ├── orderModel.js         # Export compatible de Pedido
+│   ├── productModel.js       # Esquema y modelo Mongoose de Producto
+│   ├── Usuario.js            # Esquema y modelo Mongoose de Usuario
+│   └── userModel.js          # Export compatible de Usuario
+├── public/
+│   └── images/               # Imágenes estáticas de productos
+├── routes/
+│   ├── authRoutes.js         # Rutas /api/auth
+│   ├── orderRoutes.js        # Rutas /api/pedidos
+│   └── productRoutes.js      # Rutas /api/productos
+├── scripts/
+│   └── seed.js               # Script para poblar la base de datos
+├── .env.example              # Documentación de variables de entorno
+├── package.json              # Dependencias y scripts (ES Modules)
+├── server.js                 # Punto de entrada de la aplicación
+└── test_sprint8.js           # Script de pruebas automatizadas
+```
+
+---
+
+## Ruteo y Recursos
+
+- **Códigos de estado semánticos:**
+  - `200 OK` (Lectura exitosa / Login exitoso).
+  - `201 Created` (Creación exitosa de recurso: registro o pedido).
+  - `400 Bad Request` (Error de validación o datos faltantes).
+  - `401 Unauthorized` (Token ausente, inválido, expirado o credenciales erróneas).
+  - `404 Not Found` (Recurso no encontrado).
+  - `409 Conflict` (Conflicto por duplicados, ej. email existente).
+  - `500 Internal Server Error` (Error no controlado, sin exponer stack trace).
+
+### Rutas de Productos (`/api/productos`)
+- `GET /api/productos` → Lista completa de productos (`200 OK`).
+- `GET /api/productos/:slug` → Detalle de producto por slug o ID (`200 OK` / `404 Not Found`).
+- `POST /api/productos` → Creación de producto (`201 Created`).
+- `PUT /api/productos/:slug` → Actualización de producto (`200 OK`).
+- `DELETE /api/productos/:slug` → Eliminación de producto (`200 OK`).
+
+### Rutas de Autenticación (`/api/auth`)
+- `POST /api/auth/registro` (Público) → Valida campos, verifica email único, hashea contraseña y crea usuario (`201 Created`).
+- `POST /api/auth/login` (Público) → Valida credenciales con `bcrypt.compare` y devuelve token JWT firmado (`200 OK`).
+- `GET /api/auth/perfil` (Protegido con `auth`) → Obtiene los datos del usuario autenticado sin password (`200 OK`).
+
+### Rutas de Pedidos (`/api/pedidos`)
+- `POST /api/pedidos` (Protegido con `auth`) → Asocia obligatoriamente el pedido al `req.usuario.id`, valida items y total, y persiste el pedido (`201 Created`).
+- `GET /api/pedidos/mis-pedidos` (Protegido con `auth`) → Devuelve los pedidos del usuario autenticado ordenados por `createdAt: -1` (`200 OK`).
+
+---
+
+## Orden de Middlewares en `server.js`
+1. `cors(corsOptions)`: Origen específico si `FRONTEND_URL` está definido; abierto en desarrollo.
+2. `express.static(...)`: Servicio de imágenes en `/public`.
+3. `express.json()`: Parser de cuerpos JSON.
+4. `logger`: Registro de cada solicitud HTTP.
+5. Rutas montadas:
+   - `/api/productos` (`productRoutes`)
+   - `/api/auth` (`authRoutes`)
+   - `/api/pedidos` (`orderRoutes`)
+6. Manejador 404 para rutas inexistentes (`{ success: false, message: "Ruta no encontrada" }`).
+7. Manejador de errores centralizado (gestión limpia de `ValidationError`, `CastError`, duplicados `11000` y errores 500 sin exponer stack trace).
+
+---
+
+## Variables de Entorno (`.env.example`)
+- `PORT`: Puerto en el que escucha el servidor (default: `3000`).
+- `MONGODB_URI`: Cadena de conexión a MongoDB Atlas.
+- `JWT_SECRET`: Secreto criptográfico para firma y verificación de tokens JWT.
+- `FRONTEND_URL`: URL del cliente en producción (ej. `https://muebleria-hermanos-jota.vercel.app`) para CORS.
