@@ -24,7 +24,7 @@ Esquema Mongoose ([`backend/models/productModel.js`](../backend/models/productMo
 
 ### 2. Usuario
 
-Esquema Mongoose ([`backend/models/Usuario.js`](../backend/models/Usuario.js) / `backend/models/userModel.js`):
+Esquema Mongoose ([`backend/models/userModel.js`](../backend/models/userModel.js)):
 
 | Campo | Tipo | Requerido | Descripción | Ejemplo |
 | :--- | :--- | :--- | :--- | :--- |
@@ -39,7 +39,7 @@ Esquema Mongoose ([`backend/models/Usuario.js`](../backend/models/Usuario.js) / 
 
 ### 3. Pedido
 
-Esquema Mongoose ([`backend/models/Pedido.js`](../backend/models/Pedido.js) / `backend/models/orderModel.js`):
+Esquema Mongoose ([`backend/models/orderModel.js`](../backend/models/orderModel.js)):
 
 | Campo | Tipo | Requerido | Descripción | Ejemplo |
 | :--- | :--- | :--- | :--- | :--- |

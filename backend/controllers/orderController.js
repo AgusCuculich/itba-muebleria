@@ -1,4 +1,4 @@
-import Pedido from '../models/Pedido.js';
+import Pedido from '../models/orderModel.js';
 import { ProductModel } from '../models/productModel.js';
 import mongoose from 'mongoose';
 

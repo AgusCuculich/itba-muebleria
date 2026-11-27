@@ -23,14 +23,14 @@ Sos un desarrollador backend experimentado, especializado en Node.js y Express. 
    - `imagen` (`String`)
    - `slug` (`String`, requerido, único, autogenerado en `pre('validate')` vía `slugify`)
 
-2. **Usuario (`Usuario.js` / `userModel.js`):**
+2. **Usuario (`userModel.js`):**
    - `nombre` (`String`, requerido, `trim: true`)
    - `email` (`String`, requerido, único, `lowercase: true`, `trim: true`)
    - `password` (`String`, requerido, hasheado con `bcrypt`)
    - `timestamps: true`
    - Ocultamiento de contraseña: configurado en `toJSON` (`delete ret.password`) para evitar exposición accidental.
 
-3. **Pedido (`Pedido.js` / `orderModel.js`):**
+3. **Pedido (`orderModel.js`):**
    - `usuario` (`ObjectId`, referencia al modelo `Usuario`, requerido)
    - `items` (array no vacío de objetos con `{ productoId, nombre, cantidad, precio }`)
    - `total` (`Number`, requerido, min: 0)
@@ -65,11 +65,9 @@ Sos un desarrollador backend experimentado, especializado en Node.js y Express. 
 │   ├── auth.js               # Protección de rutas privadas con JWT
 │   └── logger.js             # Logging de método y ruta de peticiones
 ├── models/
-│   ├── Pedido.js             # Esquema y modelo Mongoose de Pedido
-│   ├── orderModel.js         # Export compatible de Pedido
+│   ├── orderModel.js         # Esquema y modelo Mongoose de Pedido
 │   ├── productModel.js       # Esquema y modelo Mongoose de Producto
-│   ├── Usuario.js            # Esquema y modelo Mongoose de Usuario
-│   └── userModel.js          # Export compatible de Usuario
+│   └── userModel.js          # Esquema y modelo Mongoose de Usuario
 ├── public/
 │   └── images/               # Imágenes estáticas de productos
 ├── routes/

@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import Usuario from '../models/Usuario.js';
+import Usuario from '../models/userModel.js';
 
 export const registrarUsuario = async (req, res, next) => {
   try {

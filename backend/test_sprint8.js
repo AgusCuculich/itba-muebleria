@@ -10,8 +10,8 @@ import productRoutes from './routes/productRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import { connectToMongoDB, disconnectFromMongoDB } from './config/db.js';
-import Usuario from './models/Usuario.js';
-import Pedido from './models/Pedido.js';
+import Usuario from './models/userModel.js';
+import Pedido from './models/orderModel.js';
 
 const app = express();
 app.use(cors());
