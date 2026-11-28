@@ -1,14 +1,21 @@
 import express from 'express';
-import { registrarUsuario, loginUsuario, obtenerPerfil } from '../controllers/authController.js';
+import {
+  registrarUsuario,
+  loginUsuario,
+  obtenerPerfil
+} from '../controllers/authController.js';
 import auth from '../middleware/auth.js';
+import { authLimiter } from '../middleware/rateLimiter.js';
 
 const router = express.Router();
 
-// Rutas públicas
-router.post('/registro', registrarUsuario);
-router.post('/login', loginUsuario);
+// POST /api/auth/registro (Público + rate limit estricto)
+router.post('/registro', authLimiter, registrarUsuario);
 
-// Ruta protegida
+// POST /api/auth/login (Público + rate limit estricto)
+router.post('/login', authLimiter, loginUsuario);
+
+// GET /api/auth/perfil (Protegido con JWT)
 router.get('/perfil', auth, obtenerPerfil);
 
 export default router;

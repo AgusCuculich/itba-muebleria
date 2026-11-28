@@ -42,7 +42,8 @@ export const registrarUsuario = async (req, res, next) => {
     const nuevoUsuario = new Usuario({
       nombre: nombre.trim(),
       email: emailNormalizado,
-      password: hashedPassword
+      password: hashedPassword,
+      rol: 'cliente'
     });
 
     await nuevoUsuario.save();
@@ -53,7 +54,8 @@ export const registrarUsuario = async (req, res, next) => {
       data: {
         id: nuevoUsuario._id,
         nombre: nuevoUsuario.nombre,
-        email: nuevoUsuario.email
+        email: nuevoUsuario.email,
+        rol: nuevoUsuario.rol
       }
     });
   } catch (error) {
@@ -65,7 +67,7 @@ export const loginUsuario = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (!email || typeof email !== 'string' || !password || typeof password !== 'string') {
       return res.status(400).json({
         success: false,
         message: 'Email y contraseña requeridos'
@@ -92,7 +94,7 @@ export const loginUsuario = async (req, res, next) => {
     }
 
     const token = jwt.sign(
-      { id: usuario._id, email: usuario.email },
+      { id: usuario._id, email: usuario.email, rol: usuario.rol },
       process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
@@ -103,7 +105,8 @@ export const loginUsuario = async (req, res, next) => {
       data: {
         id: usuario._id,
         nombre: usuario.nombre,
-        email: usuario.email
+        email: usuario.email,
+        rol: usuario.rol
       }
     });
   } catch (error) {
@@ -129,6 +132,7 @@ export const obtenerPerfil = async (req, res, next) => {
         id: usuario._id,
         nombre: usuario.nombre,
         email: usuario.email,
+        rol: usuario.rol,
         createdAt: usuario.createdAt
       }
     });

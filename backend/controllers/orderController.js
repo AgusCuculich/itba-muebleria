@@ -1,4 +1,4 @@
-import Pedido from '../models/orderModel.js';
+import Pedido, { ESTADOS_PEDIDO } from '../models/orderModel.js';
 import { ProductModel } from '../models/productModel.js';
 import mongoose from 'mongoose';
 
@@ -91,6 +91,56 @@ export const obtenerMisPedidos = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: pedidos
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const obtenerTodosLosPedidos = async (req, res, next) => {
+  try {
+    const pedidos = await Pedido.find({})
+      .populate('usuario', 'nombre email')
+      .sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      success: true,
+      data: pedidos
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const actualizarEstadoPedido = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { estado } = req.body;
+
+    if (!estado || typeof estado !== 'string' || !ESTADOS_PEDIDO.includes(estado)) {
+      return res.status(400).json({
+        success: false,
+        message: `Estado inválido. Valores permitidos: ${ESTADOS_PEDIDO.join(', ')}`
+      });
+    }
+
+    const pedidoActualizado = await Pedido.findByIdAndUpdate(
+      id,
+      { estado },
+      { new: true, runValidators: true }
+    );
+
+    if (!pedidoActualizado) {
+      return res.status(404).json({
+        success: false,
+        message: 'Pedido no encontrado'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Estado del pedido actualizado exitosamente',
+      data: pedidoActualizado
     });
   } catch (error) {
     next(error);

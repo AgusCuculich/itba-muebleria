@@ -32,6 +32,7 @@ Esquema Mongoose ([`backend/models/userModel.js`](../backend/models/userModel.js
 | `nombre` | `string` | Sí | Nombre completo del usuario (`trim: true`) | `"Juan Pérez"` |
 | `email` | `string` | Sí (único) | Correo electrónico (`unique: true`, `lowercase: true`, `trim: true`) | `"juan@example.com"` |
 | `password` | `string` | Sí | Contraseña hasheada con `bcrypt` (nunca se expone en respuestas) | `"$2b$10$..."` |
+| `rol` | `string` | Sí (default: `'cliente'`) | Rol del usuario: `'cliente'` o `'administrador'` | `"cliente"` |
 | `createdAt` | `Date` | Auto | Fecha y hora de creación (`timestamps: true`) | `"2026-11-23T22:30:00.000Z"` |
 | `updatedAt` | `Date` | Auto | Fecha y hora de última actualización | `"2026-11-23T22:30:00.000Z"` |
 
@@ -47,35 +48,65 @@ Esquema Mongoose ([`backend/models/orderModel.js`](../backend/models/orderModel.
 | `usuario` | `ObjectId` | Sí | Referencia al `_id` del modelo `Usuario` autenticado | `"65ab8f9e1234567890abcdef"` |
 | `items` | `array` | Sí (no vacío) | Lista de productos: `{ productoId, nombre, cantidad, precio }` | Ver detalle en endpoints |
 | `total` | `number` | Sí (min: 0) | Monto total del pedido | `760000` |
-| `estado` | `string` | No (default: `'pendiente'`) | Estado del pedido (`pendiente`, `pagado`, etc.) | `"pendiente"` |
+| `estado` | `string` | No (default: `'pendiente'`) | Enum `ESTADOS_PEDIDO`: `pendiente`, `confirmado`, `en_preparacion`, `enviado`, `entregado`, `cancelado` | `"pendiente"` |
 | `createdAt` | `Date` | Auto | Fecha y hora de creación (`timestamps: true`) | `"2026-11-23T22:35:00.000Z"` |
 | `updatedAt` | `Date` | Auto | Fecha y hora de última actualización | `"2026-11-23T22:35:00.000Z"` |
 
 ---
 
-## Middleware de Autorización (`/backend/middleware/auth.js`)
+## Middlewares de Seguridad
+
+### 1. Autenticación JWT (`/backend/middleware/auth.js`)
 
 Aplica a todas las rutas protegidas. Requiere el header HTTP:
+
 ```http
 Authorization: Bearer <token_jwt>
 ```
 
-- **Si falta el header o el formato no es `Bearer <token>`:**
-  - Código: `401 Unauthorized`
-  - Body:
+- **Si falta el header o el formato no es `Bearer <token>` (`401 Unauthorized`):**
+  ```json
+  {
+    "success": false,
+    "message": "Token no proporcionado o formato inválido"
+  }
+  ```
+- **Si el token es inválido o expiró (`401 Unauthorized`):**
+  ```json
+  {
+    "success": false,
+    "message": "Token inválido o expirado"
+  }
+  ```
+
+### 2. Autorización por Roles (`/backend/middleware/authorize.js`)
+
+Se encadena después de `auth` en rutas restringidas (por ejemplo `autorizarRol('administrador')`).
+
+- **Si el usuario autenticado no tiene el rol requerido (`403 Forbidden`):**
+  ```json
+  {
+    "success": false,
+    "message": "No tienes permisos para realizar esta acción"
+  }
+  ```
+
+### 3. Rate Limiting Anti-DDoS (`/backend/middleware/rateLimiter.js`)
+
+- **`apiLimiter` (todas las rutas bajo `/api`):** máximo `100` peticiones cada `15 minutos` por IP.
+  - Respuesta al exceder (`429 Too Many Requests`):
     ```json
     {
       "success": false,
-      "message": "Token no proporcionado o formato inválido"
+      "message": "Demasiadas peticiones desde esta IP, intentá nuevamente más tarde"
     }
     ```
-- **Si el token es inválido o expiró:**
-  - Código: `401 Unauthorized`
-  - Body:
+- **`authLimiter` (`POST /api/auth/registro` y `POST /api/auth/login`):** máximo `15` intentos cada `15 minutos` por IP.
+  - Respuesta al exceder (`429 Too Many Requests`):
     ```json
     {
       "success": false,
-      "message": "Token inválido o expirado"
+      "message": "Demasiados intentos de autenticación, intentá nuevamente en 15 minutos"
     }
     ```
 
@@ -86,11 +117,10 @@ Authorization: Bearer <token_jwt>
 ### 1. Catálogo de Productos (`/api/productos`)
 
 #### A. Obtener todos los productos
-- **Método / Verbo HTTP:** `GET`
-- **Ruta:** `/api/productos`
-- **Autenticación:** Pública (No requiere token).
+- **Método / Ruta:** `GET /api/productos`
+- **Autenticación:** Pública.
 - **Body esperado:** Ninguno (`N/A`).
-- **Respuesta de éxito (200 OK):**
+- **Respuesta de éxito (`200 OK`):**
   ```json
   {
     "success": true,
@@ -109,11 +139,10 @@ Authorization: Bearer <token_jwt>
   ```
 
 #### B. Obtener un producto por slug o ID
-- **Método / Verbo HTTP:** `GET`
-- **Ruta:** `/api/productos/:slug`
+- **Método / Ruta:** `GET /api/productos/:slug`
 - **Autenticación:** Pública.
 - **Parámetros de ruta:** `slug` (slug del producto o su `_id` de MongoDB).
-- **Respuesta de éxito (200 OK):**
+- **Respuesta de éxito (`200 OK`):**
   ```json
   {
     "success": true,
@@ -128,7 +157,7 @@ Authorization: Bearer <token_jwt>
     }
   }
   ```
-- **Respuesta de error (404 Not Found):**
+- **Respuesta de error (`404 Not Found`):**
   ```json
   {
     "success": false,
@@ -136,14 +165,81 @@ Authorization: Bearer <token_jwt>
   }
   ```
 
+#### C. Crear un nuevo producto
+- **Método / Ruta:** `POST /api/productos`
+- **Autenticación:** **Protegida — Solo `administrador`** (`auth` + `autorizarRol('administrador')`).
+- **Body esperado:**
+  ```json
+  {
+    "nombre": "Mesa de Roble Escandinava",
+    "descripcion": "Detalles sobre materiales, origen y diseño...",
+    "precio": 150000,
+    "stock": 5,
+    "imagen": "sillon-copacabana.png"
+  }
+  ```
+- **Respuesta de éxito (`201 Created`):**
+  ```json
+  {
+    "mensaje": "Producto creado con éxito",
+    "producto": {
+      "_id": "6740...02",
+      "nombre": "Mesa de Roble Escandinava",
+      "descripcion": "Detalles sobre materiales, origen y diseño...",
+      "precio": 150000,
+      "stock": 5,
+      "imagen": "sillon-copacabana.png",
+      "slug": "mesa-de-roble-escandinava"
+    }
+  }
+  ```
+- **Respuestas de error:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`.
+
+#### D. Actualizar un producto por slug o ID
+- **Método / Ruta:** `PUT /api/productos/:slug`
+- **Autenticación:** **Protegida — Solo `administrador`** (`auth` + `autorizarRol('administrador')`).
+- **Parámetros de ruta:** `slug` (slug del producto o su `_id` de MongoDB).
+- **Body esperado:** Campos a modificar (ej. `{ "precio": 175000, "stock": 3 }`).
+- **Respuesta de éxito (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "_id": "6740...02",
+      "nombre": "Mesa de Roble Escandinava",
+      "precio": 175000,
+      "stock": 3,
+      "slug": "mesa-de-roble-escandinava"
+    }
+  }
+  ```
+- **Respuestas de error:** `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
+#### E. Eliminar un producto por slug o ID
+- **Método / Ruta:** `DELETE /api/productos/:slug`
+- **Autenticación:** **Protegida — Solo `administrador`** (`auth` + `autorizarRol('administrador')`).
+- **Parámetros de ruta:** `slug` (slug del producto o su `_id` de MongoDB).
+- **Respuesta de éxito (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "_id": "6740...02",
+      "nombre": "Mesa de Roble Escandinava",
+      "slug": "mesa-de-roble-escandinava"
+    }
+  }
+  ```
+- **Respuestas de error:** `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+
 ---
 
 ### 2. Autenticación (`/api/auth`)
 
 #### A. Registro de Usuario
-- **Método / Verbo HTTP:** `POST`
-- **Ruta:** `/api/auth/registro`
-- **Autenticación:** Pública.
+- **Método / Ruta:** `POST /api/auth/registro`
+- **Autenticación:** Pública (`authLimiter`).
+- **Regla de seguridad:** Siempre asigna `rol: 'cliente'`, ignorando cualquier `rol` enviado en el body.
 - **Body esperado:**
   ```json
   {
@@ -156,7 +252,7 @@ Authorization: Bearer <token_jwt>
   - `nombre`: string no vacío requerido.
   - `email`: string requerido con formato de email válido.
   - `password`: string requerido con longitud mínima de 6 caracteres.
-- **Respuesta de éxito (201 Created):**
+- **Respuesta de éxito (`201 Created`):**
   ```json
   {
     "success": true,
@@ -164,30 +260,19 @@ Authorization: Bearer <token_jwt>
     "data": {
       "id": "65ab8f9e1234567890abcdef",
       "nombre": "Juan Pérez",
-      "email": "juan@example.com"
+      "email": "juan@example.com",
+      "rol": "cliente"
     }
   }
   ```
 - **Respuestas de error:**
-  - `400 Bad Request` (campos faltantes o contraseña menor a 6 caracteres):
-    ```json
-    {
-      "success": false,
-      "message": "La contraseña es obligatoria y debe tener al menos 6 caracteres"
-    }
-    ```
-  - `409 Conflict` (el email ya está registrado):
-    ```json
-    {
-      "success": false,
-      "message": "El email ya se encuentra registrado"
-    }
-    ```
+  - `400 Bad Request` (campos faltantes o contraseña menor a 6 caracteres).
+  - `409 Conflict` (`"El email ya se encuentra registrado"`).
+  - `429 Too Many Requests` (límite de `authLimiter` excedido).
 
 #### B. Inicio de Sesión (Login)
-- **Método / Verbo HTTP:** `POST`
-- **Ruta:** `/api/auth/login`
-- **Autenticación:** Pública.
+- **Método / Ruta:** `POST /api/auth/login`
+- **Autenticación:** Pública (`authLimiter`).
 - **Body esperado:**
   ```json
   {
@@ -195,7 +280,7 @@ Authorization: Bearer <token_jwt>
     "password": "PasswordSeguro123"
   }
   ```
-- **Respuesta de éxito (200 OK):**
+- **Respuesta de éxito (`200 OK`):**
   ```json
   {
     "success": true,
@@ -203,32 +288,21 @@ Authorization: Bearer <token_jwt>
     "data": {
       "id": "65ab8f9e1234567890abcdef",
       "nombre": "Juan Pérez",
-      "email": "juan@example.com"
+      "email": "juan@example.com",
+      "rol": "cliente"
     }
   }
   ```
 - **Respuestas de error:**
-  - `400 Bad Request` (campos faltantes):
-    ```json
-    {
-      "success": false,
-      "message": "Email y contraseña requeridos"
-    }
-    ```
-  - `401 Unauthorized` (usuario inexistente o contraseña incorrecta):
-    ```json
-    {
-      "success": false,
-      "message": "Credenciales inválidas"
-    }
-    ```
+  - `400 Bad Request` (`"Email y contraseña requeridos"`).
+  - `401 Unauthorized` (`"Credenciales inválidas"`).
+  - `429 Too Many Requests` (límite de `authLimiter` excedido).
 
 #### C. Obtener Perfil del Usuario Autenticado
-- **Método / Verbo HTTP:** `GET`
-- **Ruta:** `/api/auth/perfil`
-- **Autenticación:** **Protegida** (`Authorization: Bearer <token>`).
+- **Método / Ruta:** `GET /api/auth/perfil`
+- **Autenticación:** **Protegida — `cliente` o `administrador`** (`auth`).
 - **Body esperado:** Ninguno (`N/A`).
-- **Respuesta de éxito (200 OK):**
+- **Respuesta de éxito (`200 OK`):**
   ```json
   {
     "success": true,
@@ -236,28 +310,20 @@ Authorization: Bearer <token_jwt>
       "id": "65ab8f9e1234567890abcdef",
       "nombre": "Juan Pérez",
       "email": "juan@example.com",
+      "rol": "cliente",
       "createdAt": "2026-11-23T22:30:00.000Z"
     }
   }
   ```
-- **Respuestas de error:**
-  - `401 Unauthorized` (token no provisto, inválido o expirado).
-  - `404 Not Found`:
-    ```json
-    {
-      "success": false,
-      "message": "Usuario no encontrado"
-    }
-    ```
+- **Respuestas de error:** `401 Unauthorized`, `404 Not Found`.
 
 ---
 
 ### 3. Pedidos (`/api/pedidos`)
 
 #### A. Crear Pedido
-- **Método / Verbo HTTP:** `POST`
-- **Ruta:** `/api/pedidos`
-- **Autenticación:** **Protegida** (`Authorization: Bearer <token>`).
+- **Método / Ruta:** `POST /api/pedidos`
+- **Autenticación:** **Protegida — `cliente` o `administrador`** (`auth`).
 - **Body esperado:**
   ```json
   {
@@ -273,11 +339,10 @@ Authorization: Bearer <token_jwt>
   }
   ```
 - **Notas de negocio:**
-  - El usuario se toma **exclusivamente** de `req.usuario.id` extraído del JWT verificado. Nunca se confía en un `usuarioId` provisto en el body.
-  - Si `nombre` no es enviado en un item, se resuelve automáticamente desde el catálogo.
-  - `items` debe ser un array con al menos 1 elemento.
-  - `total` debe ser un número mayor o igual a 0.
-- **Respuesta de éxito (201 Created):**
+  - El usuario se toma **exclusivamente** de `req.usuario.id` extraído del JWT verificado.
+  - Si `nombre` no es enviado en un item, se resuelve automáticamente desde el catálogo (por `_id` o `slug`).
+  - `items` debe ser un array con al menos 1 elemento, `total` debe ser un número mayor o igual a 0 y `estado` arranca siempre en `'pendiente'`.
+- **Respuesta de éxito (`201 Created`):**
   ```json
   {
     "success": true,
@@ -300,23 +365,13 @@ Authorization: Bearer <token_jwt>
     }
   }
   ```
-- **Respuestas de error:**
-  - `400 Bad Request` (carrito vacío, items inválidos o total no válido):
-    ```json
-    {
-      "success": false,
-      "message": "El pedido debe contener al menos un producto"
-    }
-    ```
-  - `401 Unauthorized` (token no provisto, inválido o expirado).
+- **Respuestas de error:** `400 Bad Request`, `401 Unauthorized`.
 
 #### B. Obtener Mis Pedidos
-- **Método / Verbo HTTP:** `GET`
-- **Ruta:** `/api/pedidos/mis-pedidos`
-- **Autenticación:** **Protegida** (`Authorization: Bearer <token>`).
-- **Descripción:** Devuelve todos los pedidos realizados por el usuario autenticado, ordenados cronológicamente del más reciente al más antiguo (`createdAt: -1`).
-- **Body esperado:** Ninguno (`N/A`).
-- **Respuesta de éxito (200 OK):**
+- **Método / Ruta:** `GET /api/pedidos/mis-pedidos`
+- **Autenticación:** **Protegida — `cliente` o `administrador`** (`auth`).
+- **Descripción:** Devuelve todos los pedidos del usuario autenticado (con su `estado` actual), ordenados del más reciente al más antiguo (`createdAt: -1`).
+- **Respuesta de éxito (`200 OK`):**
   ```json
   {
     "success": true,
@@ -340,5 +395,74 @@ Authorization: Bearer <token_jwt>
     ]
   }
   ```
-- **Respuestas de error:**
-  - `401 Unauthorized` (token no provisto, inválido o expirado).
+- **Respuestas de error:** `401 Unauthorized`.
+
+#### C. Obtener Todos los Pedidos
+- **Método / Ruta:** `GET /api/pedidos`
+- **Autenticación:** **Protegida — Solo `administrador`** (`auth` + `autorizarRol('administrador')`).
+- **Descripción:** Devuelve todos los pedidos del e-commerce ordenados por `createdAt: -1`, incluyendo los datos básicos del comprador (`usuario: { _id, nombre, email }`).
+- **Respuesta de éxito (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "data": [
+      {
+        "_id": "65ab8f9e0987654321fedcba",
+        "usuario": {
+          "_id": "65ab8f9e1234567890abcdef",
+          "nombre": "Juan Pérez",
+          "email": "juan@example.com"
+        },
+        "items": [
+          {
+            "productoId": "aparador-uspallata",
+            "nombre": "Aparador Uspallata",
+            "cantidad": 2,
+            "precio": 380000
+          }
+        ],
+        "total": 760000,
+        "estado": "pendiente",
+        "createdAt": "2026-11-23T22:35:00.000Z",
+        "updatedAt": "2026-11-23T22:35:00.000Z"
+      }
+    ]
+  }
+  ```
+- **Respuestas de error:** `401 Unauthorized`, `403 Forbidden`.
+
+#### D. Actualizar Estado de un Pedido
+- **Método / Ruta:** `PATCH /api/pedidos/:id/estado`
+- **Autenticación:** **Protegida — Solo `administrador`** (`auth` + `autorizarRol('administrador')`).
+- **Parámetros de ruta:** `id` (`_id` del pedido).
+- **Body esperado:**
+  ```json
+  {
+    "estado": "confirmado"
+  }
+  ```
+- **Valores válidos para `estado`:** `pendiente`, `confirmado`, `en_preparacion`, `enviado`, `entregado`, `cancelado`.
+- **Respuesta de éxito (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Estado del pedido actualizado exitosamente",
+    "data": {
+      "_id": "65ab8f9e0987654321fedcba",
+      "usuario": "65ab8f9e1234567890abcdef",
+      "items": [
+        {
+          "productoId": "aparador-uspallata",
+          "nombre": "Aparador Uspallata",
+          "cantidad": 2,
+          "precio": 380000
+        }
+      ],
+      "total": 760000,
+      "estado": "confirmado",
+      "createdAt": "2026-11-23T22:35:00.000Z",
+      "updatedAt": "2026-11-23T22:40:00.000Z"
+    }
+  }
+  ```
+- **Respuestas de error:** `400 Bad Request` (estado inválido o ID mal formado), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.

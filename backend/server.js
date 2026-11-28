@@ -8,11 +8,13 @@ import productRoutes from './routes/productRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import { connectToMongoDB, disconnectFromMongoDB } from './config/db.js';
+import { apiLimiter } from './middleware/rateLimiter.js';
 
 // Asegurar carga de variables de entorno si se ejecuta desde la raíz o dentro de /backend
 dotenv.config({ path: path.join(import.meta.dirname, '.env') });
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
 // Configuración de CORS (origen de producción o abierto para desarrollo local/Vercel)
@@ -30,12 +32,15 @@ app.use(express.json());
 // 3. Middleware de logging global
 app.use(logger);
 
-// 4. Rutas
+// 4. Rate Limiting global para la API (anti-DDoS)
+app.use('/api', apiLimiter);
+
+// 5. Rutas
 app.use('/api/productos', productRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/pedidos', orderRoutes);
 
-// 5. Manejador de estado 404 para rutas no definidas
+// 6. Manejador de estado 404 para rutas no definidas
 app.use((req, res, next) => {
   res.status(404).json({
     success: false,
@@ -43,7 +48,7 @@ app.use((req, res, next) => {
   });
 });
 
-// 6. Manejador de errores centralizado (sin exponer stack traces)
+// 7. Manejador de errores centralizado (sin exponer stack traces)
 app.use((err, req, res, next) => {
   console.error('[Error Handler]', err);
 

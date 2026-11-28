@@ -17,6 +17,15 @@ const usuarioSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'La contraseña es obligatoria']
+    },
+    rol: {
+      type: String,
+      enum: {
+        values: ['cliente', 'administrador'],
+        message: `El rol "{VALUE}" no es válido`
+      },
+      default: 'cliente',
+      required: true
     }
   },
   {

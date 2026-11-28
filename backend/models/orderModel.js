@@ -1,5 +1,14 @@
 import mongoose from 'mongoose';
 
+export const ESTADOS_PEDIDO = [
+  'pendiente',
+  'confirmado',
+  'en_preparacion',
+  'enviado',
+  'entregado',
+  'cancelado'
+];
+
 const itemPedidoSchema = new mongoose.Schema(
   {
     productoId: {
@@ -48,6 +57,10 @@ const pedidoSchema = new mongoose.Schema(
     },
     estado: {
       type: String,
+      enum: {
+        values: ESTADOS_PEDIDO,
+        message: `El estado "{VALUE}" no es válido`
+      },
       default: 'pendiente',
       trim: true
     }

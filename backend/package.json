@@ -7,7 +7,8 @@
     "test": "node test_sprint8.js",
     "start": "node server.js",
     "dev": "node --env-file=.env server.js",
-    "seed": "node --env-file=.env scripts/seed.js"
+    "seed": "node --env-file=.env scripts/seed.js",
+    "seed:users": "node --env-file=.env scripts/seedUsers.js"
   },
   "keywords": [],
   "author": "",
@@ -18,6 +19,7 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.4",
     "slugify": "^1.6.9"
