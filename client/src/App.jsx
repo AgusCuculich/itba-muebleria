@@ -1,4 +1,5 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import { Toaster } from 'react-hot-toast'
 import { Layout } from './components/Layout/Layout'
 import { Home } from './pages/Home/Home'
 import { Producto } from './pages/Producto/Producto.jsx'
@@ -38,7 +39,12 @@ const router = createBrowserRouter([
 ])
 
 export const App = () => {
-  return <RouterProvider router={router} />
+  return (
+    <>
+      <Toaster />
+      <RouterProvider router={router} />
+    </>
+  )
 }
 
 export default App

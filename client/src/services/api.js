@@ -1,4 +1,20 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/productos';
+const AUTH_URL = import.meta.env.VITE_AUTH_URL || 'http://localhost:3000/api/auth';
+
+export async function registerUser(userData) {
+  const response = await fetch(`${AUTH_URL}/registro`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(userData),
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "Error al crear usuario");
+  }
+
+  return response.json();
+}
 
 export const fetchProducts = async ({ signal } = {}) => {
     const response = await fetch(API_URL, { signal });
