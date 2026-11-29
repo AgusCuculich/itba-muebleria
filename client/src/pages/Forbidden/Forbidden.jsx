@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Boton } from "../../components/Boton/Boton";
 import "../../components/auth/AuthForm.css";
 
 export function Forbidden() {
@@ -12,12 +12,10 @@ export function Forbidden() {
           </p>
         </div>
 
-        <div className="auth-tarjeta">
-          <p className="auth-pie">
-            <Link to="/" className="auth-link">
-              Volver al inicio
-            </Link>
-          </p>
+        <div className="flex justify-center mt-2">
+          <Boton to="/" className="inline-block focus-visible:ring-2 focus-visible:ring-siena">
+            Volver al inicio
+          </Boton>
         </div>
       </section>
     </main>
