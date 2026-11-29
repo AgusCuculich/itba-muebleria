@@ -3,6 +3,7 @@ import path from 'path';
 import cors from 'cors';
 import logger from './middleware/logger.js';
 import productRoutes from './routes/productRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import { connectToMongoDB, disconnectFromMongoDB } from './config/db.js';
 
 const app = express();
@@ -19,8 +20,9 @@ app.use(express.json());
 // 3. Middleware de logging global
 app.use(logger);
 
-// 4. Rutas de productos
+// 4. Rutas de la API
 app.use('/api/productos', productRoutes);
+app.use('/api/auth', authRoutes);
 
 // 5. Manejador de estado 404 para rutas no definidas
 app.use((req, res, next) => {

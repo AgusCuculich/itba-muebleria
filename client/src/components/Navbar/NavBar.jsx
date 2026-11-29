@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router'
+import { useAuth } from '../../context/AuthContext'
+import { AuthModal } from '../AuthModal/AuthModal'
 import './NavBar.css'
 
 const IMAGE_URL = import.meta.env.VITE_IMAGE_URL || 'http://localhost:3000/images/'
@@ -14,6 +16,9 @@ const LINKS = [
 
 export const NavBar = ({ contador, onAbrirCarrito }) => {
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const [authModalAbierto, setAuthModalAbierto] = useState(false)
+  const userButtonRef = useRef(null)
+  const { user, isAuthenticated } = useAuth()
 
   const cerrarMenu = () => setMenuAbierto(false)
 
@@ -62,6 +67,42 @@ export const NavBar = ({ contador, onAbrirCarrito }) => {
           >
             Acceso administradores
           </Link>
+
+          {/* Botón de usuario: abre el modal de inicio de sesión / cuenta */}
+          <button
+            ref={userButtonRef}
+            type="button"
+            className="contenedor-usuario rounded-full transition-colors hover:text-siena focus:outline-none focus-visible:ring-2 focus-visible:ring-siena focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+            aria-label={isAuthenticated ? `Cuenta de ${user.email}` : 'Ingresar o registrarte'}
+            onClick={() => {
+              cerrarMenu()
+              setAuthModalAbierto(true)
+            }}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9.5" />
+              <circle cx="12" cy="9.5" r="2.5" fill="currentColor" stroke="none" />
+              <path
+                d="M7.4 17.1c.8-2 2.5-3.1 4.6-3.1s3.8 1.1 4.6 3.1a6.6 6.6 0 0 1-9.2 0z"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+            {isAuthenticated && (
+              <span className="indicador-sesion" aria-hidden="true" />
+            )}
+          </button>
 
           {/* Botón del carrito: avisa al padre que hay que abrir el panel */}
           <button
@@ -132,6 +173,11 @@ export const NavBar = ({ contador, onAbrirCarrito }) => {
           </button>
         </div>
       </div>
+      <AuthModal
+        abierto={authModalAbierto}
+        onCerrar={() => setAuthModalAbierto(false)}
+        triggerRef={userButtonRef}
+      />
     </header>
   )
 }

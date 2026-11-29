@@ -135,8 +135,9 @@
   color: var(--color-siena);
 }
 
-/* Carrito */
-.contenedor-carrito {
+/* Carrito y Usuario */
+.contenedor-carrito,
+.contenedor-usuario {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -146,6 +147,17 @@
   border: none;
   color: var(--color-carbon);
   width: auto;
+}
+
+.indicador-sesion {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background-color: var(--color-salvia);
+  border: 1.5px solid var(--color-alabastro);
 }
 
 .badge-carrito {
