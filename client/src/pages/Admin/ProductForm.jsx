@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { createProduct } from '../../services/api';
+import { useAuth } from '../../components/auth/AuthProvider.jsx';
 import './ProductForm.css';
 
 const IMAGENES_DISPONIBLES = [
@@ -21,6 +22,7 @@ const IMAGE_BASE_URL = import.meta.env.VITE_IMAGE_URL || 'http://localhost:3000/
 
 export const ProductForm = () => {
   const navigate = useNavigate();
+  const { getAuthHeaders } = useAuth();
 
   const [formData, setFormData] = useState({
     nombre: '',
@@ -90,7 +92,7 @@ export const ProductForm = () => {
         imagen: formData.imagen.trim(),
       };
 
-      const resultado = await createProduct(payload);
+      const resultado = await createProduct(payload, getAuthHeaders());
 
       setEstadoEnvio({
         tipo: 'exito',

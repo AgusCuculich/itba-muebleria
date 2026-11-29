@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router'
+import { Link, NavLink, useNavigate } from 'react-router'
+import { useAuth } from '../auth/AuthProvider'
 import './NavBar.css'
 
 const IMAGE_URL = import.meta.env.VITE_IMAGE_URL || 'http://localhost:3000/images/'
@@ -14,8 +15,16 @@ const LINKS = [
 
 export const NavBar = ({ contador, onAbrirCarrito }) => {
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const { isAuthenticated, user, logout } = useAuth()
+  const navigate = useNavigate()
 
   const cerrarMenu = () => setMenuAbierto(false)
+
+  const handleLogout = () => {
+    logout()
+    cerrarMenu()
+    navigate('/')
+  }
 
   return (
     <header className="header-principal">
@@ -43,25 +52,47 @@ export const NavBar = ({ contador, onAbrirCarrito }) => {
 
           {/* En mobile, el botón de admin se muestra dentro del menú desplegable */}
           <div className="admin-nav-mobile">
-            <Link
-              to="/admin/crear-producto"
-              className="btn-acceso-admin"
-              onClick={cerrarMenu}
-            >
-              Acceso administradores
-            </Link>
+            {user?.rol === 'admin' && (
+              <Link
+                to="/admin/crear-producto"
+                className="btn-acceso-admin"
+                onClick={cerrarMenu}
+              >
+                Acceso administradores
+              </Link>
+            )}
           </div>
         </nav>
 
         {/* Acciones de cabecera derecha */}
         <div className="acciones-header">
-          {/* En desktop, el botón de admin se muestra en la barra */}
-          <Link
-            to="/admin/crear-producto"
-            className="btn-acceso-admin admin-desktop"
-          >
-            Acceso administradores
-          </Link>
+          {/* En desktop, el botón de admin solo se muestra si el usuario es admin */}
+          {user?.rol === 'admin' && (
+            <Link
+              to="/admin/crear-producto"
+              className="btn-acceso-admin admin-desktop"
+            >
+              Acceso administradores
+            </Link>
+          )}
+
+          {/* Sesión: saludo + logout o link a login */}
+          {isAuthenticated ? (
+            <div className="sesion-usuario">
+              <span className="sesion-nombre">Hola, {user.nombre}</span>
+              <button
+                type="button"
+                className="btn-sesion"
+                onClick={handleLogout}
+              >
+                Cerrar sesión
+              </button>
+            </div>
+          ) : (
+            <Link to="/login" className="btn-sesion" onClick={cerrarMenu}>
+              Iniciar sesión
+            </Link>
+          )}
 
           {/* Botón del carrito: avisa al padre que hay que abrir el panel */}
           <button

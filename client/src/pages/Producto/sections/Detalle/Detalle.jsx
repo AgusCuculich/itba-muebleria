@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router';
 import { Boton } from '../../../../components/Boton/Boton.jsx';
 import { ControlCantidad } from './ControlCantidad.jsx';
+import { useAuth } from '../../../../components/auth/AuthProvider.jsx';
 import './Detalle.css';
 
 const IMAGE_URL = import.meta.env.VITE_IMAGE_URL || 'http://localhost:3000/images/';
@@ -13,6 +15,9 @@ export const Detalle = ({
     carrito = [],
 }) => {
     const [agregado, setAgregado] = useState(false);
+    const { isAuthenticated } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
     const { nombre, imagen, precio, descripcion, stock = 0 } = producto;
     const id = producto.slug ?? producto._id;
 
@@ -39,6 +44,13 @@ export const Detalle = ({
 
     const handleAgregar = () => {
         if (!puedeComprar) return;
+
+        if (!isAuthenticated) {
+            // Guarda la ruta actual para volver después del login
+            navigate('/login', { state: { from: location } });
+            return;
+        }
+
         // Al carrito va también stock para que el panel limite futuros incrementos
         agregarAlCarrito({ id, nombre, precio, imagen, stock }, cantidad);
         setAgregado(true);

@@ -22,11 +22,12 @@ export const fetchProductById = async (id, { signal } = {}) => {
     return json.data;
 };
 
-export const createProduct = async (producto) => {
+export const createProduct = async (producto, authHeaders = {}) => {
     const response = await fetch(API_URL, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
+            ...authHeaders,
         },
         body: JSON.stringify(producto),
     });
