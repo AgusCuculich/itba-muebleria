@@ -71,3 +71,51 @@ export const createProduct = async (producto, authHeaders = {}) => {
     return await response.json();
 };
 
+export const fetchPerfil = async (authHeaders = {}, { signal } = {}) => {
+  const response = await fetch(`${AUTH_API_URL}/perfil`, {
+    headers: {
+      ...authHeaders,
+    },
+    signal,
+  });
+
+  if (!response.ok) {
+    throw await buildError(response, `Error ${response.status} al obtener el perfil`);
+  }
+
+  const json = await response.json();
+  return json.data;
+};
+
+export const createOrder = async (orderData, authHeaders = {}) => {
+  const response = await fetch(ORDERS_API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...authHeaders,
+    },
+    body: JSON.stringify(orderData),
+  });
+
+  if (!response.ok) {
+    throw await buildError(response, `Error ${response.status} al registrar el pedido`);
+  }
+
+  return await response.json();
+};
+
+export const fetchMyOrders = async (authHeaders = {}, { signal } = {}) => {
+  const response = await fetch(`${ORDERS_API_URL}/mis-pedidos`, {
+    headers: {
+      ...authHeaders,
+    },
+    signal,
+  });
+
+  if (!response.ok) {
+    throw await buildError(response, `Error ${response.status} al obtener tus pedidos`);
+  }
+
+  const json = await response.json();
+  return json.data;
+};

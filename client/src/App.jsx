@@ -10,6 +10,8 @@ import { LoginForm } from './pages/Login/LoginForm.jsx'
 import { RegisterForm } from './pages/Register/RegisterForm.jsx'
 import { Forbidden } from './pages/Forbidden/Forbidden.jsx'
 import { ProtectedRoute } from './components/auth/ProtectedRoute.jsx'
+import { Perfil } from './pages/Perfil/Perfil.jsx'
+import { MisPedidos } from './pages/MisPedidos/MisPedidos.jsx'
 
 const router = createBrowserRouter([
   {
@@ -28,8 +30,8 @@ const router = createBrowserRouter([
       {
         element: <ProtectedRoute />,
         children: [
-          // { path: '/perfil', element: <Perfil /> },
-          // { path: '/mis-pedidos', element: <MisPedidos /> },
+          { path: '/perfil', element: <Perfil /> },
+          { path: '/mis-pedidos', element: <MisPedidos /> },
         ],
       },
 
