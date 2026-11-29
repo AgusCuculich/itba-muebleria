@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { jwtDecode } from 'jwt-decode';
+import { fetchPerfil } from '../../services/api';
 
 const TOKEN_KEY = 'authToken';
 // Tope de setTimeout (~24,8 días). Si el token dura más, el timer dispara
@@ -23,7 +24,7 @@ const parseToken = (token) => {
       expiresAt: exp * 1000,
     };
   } catch {
-    return null; // token corrupto
+    return null;
   }
 };
 
@@ -63,10 +64,9 @@ const getInitialToken = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-  // Solo guardamos el token; el resto se calcula a partir de él
   const [token, setToken] = useState(getInitialToken);
+  const [perfilState, setPerfilState] = useState({ token: null, data: null });
 
-  // Datos decodificados (se recalcula solo cuando cambia el token)
   const session = useMemo(() => parseToken(token), [token]);
 
   const logout = useCallback(() => {
@@ -74,7 +74,6 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
   }, []);
 
-  // newToken es el token que devuelve el backend: se valida antes de guardar
   const login = useCallback((newToken) => {
     if (!parseToken(newToken)) {
       throw new Error('Token inválido o expirado');
@@ -89,6 +88,26 @@ export const AuthProvider = ({ children }) => {
     [token]
   );
 
+  // Hidrata nombre y fecha de registro desde GET /api/auth/perfil (el JWT solo trae id, email y rol)
+  useEffect(() => {
+    if (!token) return;
+
+    const controller = new AbortController();
+
+    fetchPerfil({ Authorization: `Bearer ${token}` }, { signal: controller.signal })
+      .then((data) => {
+        setPerfilState({ token, data });
+      })
+      .catch((err) => {
+        if (err.name === 'AbortError') return;
+        if (err.status === 401) {
+          logout();
+        }
+      });
+
+    return () => controller.abort();
+  }, [token, logout]);
+
   // Cierra la sesión automáticamente cuando el token vence
   useEffect(() => {
     if (!session) return;
@@ -101,11 +120,10 @@ export const AuthProvider = ({ children }) => {
     }
 
     const timer = setTimeout(logout, Math.min(timeLeft, MAX_TIMEOUT));
-    return () => clearTimeout(timer); // cancela el timer anterior
+    return () => clearTimeout(timer);
   }, [session, logout]);
 
-  // Sincroniza la sesión entre pestañas (login/logout en otra pestaña).
-  // El token se revalida en getInitialToken(), no pasa por login().
+  // Sincroniza la sesión entre pestañas
   useEffect(() => {
     const handleStorage = (e) => {
       if (e.key === TOKEN_KEY) setToken(getInitialToken());
@@ -115,23 +133,26 @@ export const AuthProvider = ({ children }) => {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
+  const user = useMemo(() => {
+    if (!session) return null;
+    const extra = perfilState.token === token ? perfilState.data : null;
+    return extra ? { ...session.user, ...extra } : session.user;
+  }, [session, perfilState, token]);
+
   const value = useMemo(
     () => ({
-      // token no se expone: usar getAuthHeaders() para adjuntarlo a requests.
-      // Exponerlo aumenta la superficie de filtrado accidental (logs, devtools).
-      user: session?.user ?? null,       // { id, email, rol } o null
-      isAuthenticated: Boolean(session), // true solo si el token es válido
+      user,
+      isAuthenticated: Boolean(session),
       login,
       logout,
       getAuthHeaders,
     }),
-    [session, login, logout, getAuthHeaders]
+    [user, session, login, logout, getAuthHeaders]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-// Atajo para usar el contexto: const { user, login } = useAuth();
 export const useAuth = () => {
   const context = useContext(AuthContext);
 

@@ -5,6 +5,9 @@ import { Producto } from './pages/Producto/Producto.jsx'
 import { Productos } from './pages/Productos/Productos.jsx'
 import { Contacto } from './pages/Contacto/Contacto.jsx'
 import { ProductForm } from './pages/Admin/ProductForm.jsx'
+// NUEVO: importa las páginas protegidas de perfil e historial de pedidos
+import { Perfil } from './pages/Perfil/Perfil.jsx'
+import { MisPedidos } from './pages/MisPedidos/MisPedidos.jsx'
 import { ProtectedRoute } from './components/auth/ProtectedRoute.jsx'
 
 const router = createBrowserRouter([
@@ -21,14 +24,15 @@ const router = createBrowserRouter([
       {
         element: <ProtectedRoute />,
         children: [
-          // { path: '/perfil', element: <Perfil /> },
-          // { path: '/mis-pedidos', element: <MisPedidos /> },
+          // NUEVO: rutas protegidas activadas
+          { path: '/perfil', element: <Perfil /> },
+          { path: '/mis-pedidos', element: <MisPedidos /> },
         ],
       },
 
       // Rutas exclusivas de administradores
       {
-        element: <ProtectedRoute requiredRol="admin" />,
+        element: <ProtectedRoute requiredRol="administrador" />,
         children: [
           { path: '/admin/crear-producto', element: <ProductForm /> },
         ],

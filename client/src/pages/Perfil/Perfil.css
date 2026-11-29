@@ -1,0 +1,227 @@
+.perfil-seccion {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-interno);
+}
+
+.perfil-encabezado {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.perfil-encabezado p {
+  font-family: var(--font-sans);
+  color: rgba(26, 26, 26, 0.8);
+}
+
+.perfil-tarjeta {
+  background-color: #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  border: 1px solid rgba(26, 26, 26, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+@media (min-width: 768px) {
+  .perfil-tarjeta {
+    padding: 2.5rem;
+  }
+}
+
+/* Cabecera con avatar e identificación */
+.perfil-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(160, 82, 45, 0.18);
+}
+
+.perfil-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  background-color: var(--color-siena);
+  color: var(--color-alabastro);
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.perfil-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.perfil-nombre {
+  font-family: var(--font-serif);
+  font-size: var(--text-h3);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  color: var(--color-siena);
+  margin: 0;
+  word-break: break-word;
+}
+
+.perfil-badge-rol {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.2rem 0.75rem;
+  border-radius: 9999px;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-carbon);
+}
+
+.perfil-badge-rol--cliente {
+  background-color: var(--color-salvia);
+}
+
+.perfil-badge-rol--admin {
+  background-color: var(--color-vara-de-oro);
+}
+
+/* Grilla de datos */
+.perfil-datos-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .perfil-datos-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+  }
+}
+
+.perfil-dato-item {
+  background-color: rgba(245, 230, 211, 0.45);
+  border: 1px solid rgba(160, 82, 45, 0.15);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.perfil-dato-etiqueta {
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--color-siena);
+}
+
+.perfil-dato-valor {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-carbon);
+  margin: 0;
+  word-break: break-word;
+}
+
+/* Alertas de error */
+.perfil-estado-error {
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+}
+
+.perfil-alerta-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1rem;
+  border-radius: 0.5rem;
+  background-color: rgba(196, 122, 109, 0.22);
+  border: 1px solid rgba(196, 122, 109, 0.5);
+  color: var(--color-carbon);
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+}
+
+.perfil-btn-reintentar {
+  background: none;
+  border: none;
+  color: var(--color-siena);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-decoration: underline;
+  padding: 0;
+}
+
+/* Acciones inferiores */
+.perfil-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .perfil-acciones {
+    flex-direction: row;
+  }
+}
+
+.perfil-btn-primario,
+.perfil-btn-secundario {
+  width: 100%;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius-btn);
+  font-family: var(--font-sans);
+  font-size: var(--text-h5);
+  font-weight: 500;
+  text-align: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.perfil-btn-primario {
+  background-color: var(--color-siena);
+  color: var(--color-alabastro);
+  border: 1px solid var(--color-siena);
+}
+
+.perfil-btn-primario:hover {
+  background-color: transparent;
+  color: var(--color-siena);
+}
+
+.perfil-btn-secundario {
+  background-color: transparent;
+  color: var(--color-carbon);
+  border: 1px solid rgba(26, 26, 26, 0.3);
+}
+
+.perfil-btn-secundario:hover {
+  background-color: rgba(26, 26, 26, 0.05);
+}
+
+.perfil-btn-primario:focus-visible,
+.perfil-btn-secundario:focus-visible,
+.perfil-btn-reintentar:focus-visible {
+  outline: 2px solid var(--color-siena);
+  outline-offset: 2px;
+}
