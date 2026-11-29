@@ -48,11 +48,11 @@ Sos un desarrollador backend experimentado, especializado en Node.js y Express. 
 ## Autenticación, Autorización y Seguridad
 
 * **Hash de Contraseñas:** `bcrypt` con 10 rondas de salteo antes de almacenar contraseñas en la base de datos.
-* **JWT (JSON Web Tokens):** `jsonwebtoken` firmado con `process.env.JWT_SECRET` y expiración (`24h`). Payload: `{ id: usuario._id, email: usuario.email, rol: usuario.rol }`.
+* **JWT (JSON Web Tokens):** `jsonwebtoken` firmado con `process.env.JWT_SECRET` y expiración (`24h`). Payload: `{ id: usuario._id, nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }`.
 * **Middleware de Autenticación (`/backend/middleware/auth.js`):**
   * Valida el header `Authorization: Bearer <token>`.
   * Responde `401 Unauthorized` si falta el header, el formato es incorrecto o el token es inválido/expiró.
-  * Inyecta `req.usuario = decoded` (con `id`, `email` y `rol`) y ejecuta `next()`.
+  * Inyecta `req.usuario = decoded` (con `id`, `nombre`, `email` y `rol`) y ejecuta `next()`.
 * **Middleware de Autorización por Roles (`/backend/middleware/authorize.js`):**
   * Factory `autorizarRol(...rolesPermitidos)` que se encadena después de `auth`.
   * Verifica que `req.usuario.rol` pertenezca a `rolesPermitidos`; si no cumple, responde `403 Forbidden` (`{ success: false, message: "No tienes permisos para realizar esta acción" }`).
