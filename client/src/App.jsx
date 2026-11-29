@@ -6,6 +6,9 @@ import { Producto } from './pages/Producto/Producto.jsx'
 import { Productos } from './pages/Productos/Productos.jsx'
 import { Contacto } from './pages/Contacto/Contacto.jsx'
 import { ProductForm } from './pages/Admin/ProductForm.jsx'
+import { LoginForm } from './pages/Login/LoginForm.jsx'
+import { RegisterForm } from './pages/Register/RegisterForm.jsx'
+import { Forbidden } from './pages/Forbidden/Forbidden.jsx'
 import { ProtectedRoute } from './components/auth/ProtectedRoute.jsx'
 
 const router = createBrowserRouter([
@@ -17,6 +20,9 @@ const router = createBrowserRouter([
       { path: '/productos/:id', element: <Producto /> },
       { path: '/productos', element: <Productos /> },
       { path: '/contacto', element: <Contacto /> },
+      { path: '/login', element: <LoginForm /> },
+      { path: '/registro', element: <RegisterForm /> },
+      { path: '/403', element: <Forbidden /> },
 
       // Rutas que requieren estar autenticado (cualquier rol)
       {
@@ -29,7 +35,7 @@ const router = createBrowserRouter([
 
       // Rutas exclusivas de administradores
       {
-        element: <ProtectedRoute requiredRol="admin" />,
+        element: <ProtectedRoute requiredRol="administrador" />,
         children: [
           { path: '/admin/crear-producto', element: <ProductForm /> },
         ],

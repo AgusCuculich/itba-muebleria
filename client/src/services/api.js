@@ -16,6 +16,21 @@ export async function registerUser(userData) {
   return response.json();
 }
 
+export async function loginUser(credentials) {
+  const response = await fetch(`${AUTH_URL}/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(credentials),
+  });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "Error al iniciar sesión");
+  }
+
+  return response.json();
+}
+
 export const fetchProducts = async ({ signal } = {}) => {
     const response = await fetch(API_URL, { signal });
 

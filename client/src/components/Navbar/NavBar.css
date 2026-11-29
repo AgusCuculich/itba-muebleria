@@ -76,14 +76,6 @@
   color: var(--color-siena);
 }
 
-.admin-nav-mobile {
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  padding-top: var(--spacing-interno);
-  border-top: 1px solid rgba(160, 82, 45, 0.15);
-}
-
 /* Acciones cabecera derecha */
 .acciones-header {
   display: flex;
@@ -91,15 +83,27 @@
   gap: var(--spacing-interno);
 }
 
-/* Ocultar botón desktop en pantallas chicas */
-.admin-desktop {
-  display: none !important;
+/* Sesión y botón de login/logout */
+.sesion-usuario {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-chico);
 }
 
-.btn-acceso-admin {
+.sesion-nombre {
+  display: none;
   font-family: var(--font-sans);
   font-size: var(--text-small);
+  color: var(--color-carbon);
+  white-space: nowrap;
+}
+
+.btn-sesion {
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: 500;
   color: var(--color-siena);
+  background-color: transparent;
   border: 1px solid var(--color-siena);
   border-radius: var(--radius-btn);
   padding: 0.4rem 0.8rem;
@@ -110,11 +114,23 @@
   justify-content: center;
   text-decoration: none;
   width: fit-content;
+  cursor: pointer;
 }
 
-.btn-acceso-admin:hover {
+.btn-sesion:hover {
   background-color: var(--color-siena);
   color: var(--color-alabastro);
+}
+
+.btn-sesion:focus-visible {
+  outline: 2px solid var(--color-siena);
+  outline-offset: 2px;
+}
+
+@media (min-width: 48em) {
+  .sesion-nombre {
+    display: inline;
+  }
 }
 
 /* Botón hamburguesa mobile */
@@ -170,14 +186,6 @@
 /* Vista Desktop */
 @media (min-width: 48em) {
   .btn-hamburguesa {
-    display: none;
-  }
-
-  .admin-desktop {
-    display: inline-flex !important;
-  }
-
-  .admin-nav-mobile {
     display: none;
   }
 

@@ -49,33 +49,10 @@ export const NavBar = ({ contador, onAbrirCarrito }) => {
               </li>
             ))}
           </ul>
-
-          {/* En mobile, el botón de admin se muestra dentro del menú desplegable */}
-          <div className="admin-nav-mobile">
-            {user?.rol === 'admin' && (
-              <Link
-                to="/admin/crear-producto"
-                className="btn-acceso-admin"
-                onClick={cerrarMenu}
-              >
-                Acceso administradores
-              </Link>
-            )}
-          </div>
         </nav>
 
         {/* Acciones de cabecera derecha */}
         <div className="acciones-header">
-          {/* En desktop, el botón de admin solo se muestra si el usuario es admin */}
-          {user?.rol === 'admin' && (
-            <Link
-              to="/admin/crear-producto"
-              className="btn-acceso-admin admin-desktop"
-            >
-              Acceso administradores
-            </Link>
-          )}
-
           {/* Sesión: saludo + logout o link a login */}
           {isAuthenticated ? (
             <div className="sesion-usuario">
