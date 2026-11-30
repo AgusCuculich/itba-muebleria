@@ -79,6 +79,11 @@ export const Layout = () => {
         setCarrito((prev) => prev.filter((item) => item.id !== id))
     }
 
+    // NUEVO: vacía el carrito completo tras registrar un pedido exitoso
+    const vaciarCarrito = () => {
+        setCarrito([])
+    }
+
     const contador = carrito.reduce((acc, item) => acc + (item.cantidad || 0), 0)
 
     return (
@@ -90,8 +95,10 @@ export const Layout = () => {
                 carrito={carrito}
                 onModificarCantidad={modificarCantidad}
                 onEliminar={eliminarDelCarrito}
+                // NUEVO: pasa la función de vaciado al panel del carrito
+                onVaciarCarrito={vaciarCarrito}
             />
-            <Outlet context={{ agregarAlCarrito, carrito }} />
+            <Outlet context={{ agregarAlCarrito, carrito, vaciarCarrito }} />
             <Footer />
         </>
     )

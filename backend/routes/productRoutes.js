@@ -1,10 +1,12 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import { ProductModel } from '../models/productModel.js';
+import auth from '../middleware/auth.js';
+import autorizarRol from '../middleware/authorize.js';
 
 const router = express.Router();
 
-// GET / - Listado completo de productos
+// GET / - Listado completo de productos (Público)
 router.get('/', async (req, res, next) => {
   try {
     const data = await ProductModel.find({});
@@ -16,19 +18,16 @@ router.get('/', async (req, res, next) => {
 
   } catch (error) {
     console.error('Error al obtener productos:', error.message);
-    next(error); // Pasa el error al middleware de errores
+    next(error);
   }
 });
 
-// GET /:slug - Producto por slug
+// GET /:slug - Producto por slug o _id (Público)
 router.get('/:slug', async (req, res, next) => {
   try {
-const { slug } = req.params;
+    const { slug } = req.params;
 
-    // Evaluamos si el string tiene el formato de un ObjectId de Mongo
     const esObjectId = mongoose.Types.ObjectId.isValid(slug);
-    
-    // Armamos la consulta dinámicamente según el resultado anterior
     const query = esObjectId ? { _id: slug } : { slug: slug };
 
     const product = await ProductModel.findOne(query);
@@ -50,8 +49,8 @@ const { slug } = req.params;
   }
 });
 
-// POST / - Crear un nuevo producto
-router.post('/', async (req, res, next) => {
+// POST / - Crear un nuevo producto (Solo administrador)
+router.post('/', auth, autorizarRol('administrador'), async (req, res, next) => {
   try {
     const nuevoProducto = new ProductModel(req.body);
     const productoGuardado = await nuevoProducto.save();
@@ -62,15 +61,14 @@ router.post('/', async (req, res, next) => {
     });
 
   } catch (error) {
-    // Si ocurre un error (ej. validación fallida, email duplicado), lo pasamos al middleware de errores
     console.error('Error al crear producto:', error.message);
-    error.status = 400; // Generalmente, un error de validación es un Bad Request (400)
+    error.status = 400;
     next(error);
   }
 });
 
-// PUT /:slug - Actualizar un producto por slug o _id
-router.put('/:slug', async (req, res, next) => {
+// PUT /:slug - Actualizar un producto por slug o _id (Solo administrador)
+router.put('/:slug', auth, autorizarRol('administrador'), async (req, res, next) => {
   try {
     const { slug } = req.params;
     const esObjectId = mongoose.Types.ObjectId.isValid(slug);
@@ -98,8 +96,8 @@ router.put('/:slug', async (req, res, next) => {
   }
 });
 
-// DELETE /:slug - Eliminar un producto por slug o _id
-router.delete('/:slug', async (req, res, next) => {
+// DELETE /:slug - Eliminar un producto por slug o _id (Solo administrador)
+router.delete('/:slug', auth, autorizarRol('administrador'), async (req, res, next) => {
   try {
     const { slug } = req.params;
     const esObjectId = mongoose.Types.ObjectId.isValid(slug);
@@ -116,4 +114,5 @@ router.delete('/:slug', async (req, res, next) => {
     next(error);
   }
 });
+
 export default router;

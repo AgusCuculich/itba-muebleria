@@ -1,5 +1,10 @@
 # Dependency directories
 node_modules/
 
-# dotenv environment variable files
+# Environment variables (secretos reales)
 .env
+.env.local
+.env.*.local
+
+# Logs
+npm-debug.log*

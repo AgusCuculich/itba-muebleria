@@ -8,9 +8,12 @@ import '@fontsource/playfair-display/400.css'
 import '@fontsource/playfair-display/700.css'
 import './index.css'
 import App from './App.jsx'
+import { AuthProvider } from './components/auth/AuthProvider.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <AuthProvider>    
+      <App />
+    </AuthProvider>
   </StrictMode>
 )
